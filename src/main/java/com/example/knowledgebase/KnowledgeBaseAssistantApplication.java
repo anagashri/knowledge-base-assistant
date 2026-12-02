@@ -1,6 +1,6 @@
-package org.example.knowledgebase;
+package com.example.knowledgebase;
 
-import org.example.knowledgebase.service.EmbeddingService;
+import com.example.knowledgebase.service.EmbeddingService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

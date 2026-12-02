@@ -1,4 +1,4 @@
-package org.example.knowledgebase.service;
+package com.example.knowledgebase.service;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;

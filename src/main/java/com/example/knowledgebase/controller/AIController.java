@@ -1,9 +1,9 @@
-package org.example.knowledgebase.controller;
+package com.example.knowledgebase.controller;
 
+import com.example.knowledgebase.dto.AskQuestionRequest;
+import com.example.knowledgebase.dto.AskQuestionResponse;
 import jakarta.validation.Valid;
-import org.example.knowledgebase.dto.AskQuestionRequest;
-import org.example.knowledgebase.dto.AskQuestionResponse;
-import org.example.knowledgebase.service.AIService;
+import com.example.knowledgebase.service.AIService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

@@ -1,4 +1,4 @@
-package org.example.knowledgebase.dto;
+package com.example.knowledgebase.dto;
 
 import lombok.Getter;
 import lombok.Setter;
