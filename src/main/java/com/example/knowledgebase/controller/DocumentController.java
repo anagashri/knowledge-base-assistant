@@ -2,6 +2,7 @@ package com.example.knowledgebase.controller;
 
 import com.example.knowledgebase.dto.DocumentUploadResponse;
 import com.example.knowledgebase.service.DocumentIngestionService;
+import com.example.knowledgebase.service.DocumentPersistenceService;
 import com.example.knowledgebase.service.PdfExtractionService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,11 +23,14 @@ public class DocumentController {
 
     private final PdfExtractionService pdfExtractionService;
     private final DocumentIngestionService documentIngestionService;
+    private final DocumentPersistenceService documentPersistenceService;
 
     public DocumentController(PdfExtractionService pdfExtractionService,
-                              DocumentIngestionService documentIngestionService) {
+                              DocumentIngestionService documentIngestionService,
+                              DocumentPersistenceService documentPersistenceService) {
         this.pdfExtractionService = pdfExtractionService;
         this.documentIngestionService = documentIngestionService;
+        this.documentPersistenceService = documentPersistenceService;
     }
 
     @PostMapping(
@@ -50,15 +54,25 @@ public class DocumentController {
         List<DocumentIngestionService.EmbeddedChunk> chunks =
                 documentIngestionService.processDocument(extractedText);
 
+        UUID documentId = UUID.randomUUID();
+        Instant uploadedAt = Instant.now();
+
+        documentPersistenceService.saveDocument(
+                documentId,
+                file.getOriginalFilename(),
+                file.getContentType(),
+                file.getSize(),
+                uploadedAt,
+                chunks);
+
         DocumentUploadResponse response = new DocumentUploadResponse(
-                UUID.randomUUID(),
+                documentId,
                 file.getOriginalFilename(),
                 file.getContentType(),
                 file.getSize(),
                 Instant.now(),
                 extractedText,
-                chunks.size()
-        );
+                chunks.size());
 
         return ResponseEntity.ok(response);
     }

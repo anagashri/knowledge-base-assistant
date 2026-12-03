@@ -8,10 +8,6 @@ import org.springframework.context.annotation.Bean;
 
 @SpringBootApplication
 public class KnowledgeBaseAssistantApplication {
-    @Bean
-    CommandLineRunner testEmbedding(EmbeddingService embeddingService) {
-        return args -> embeddingService.testEmbedding();
-    }
     public static void main(String[] args) {
         SpringApplication.run(KnowledgeBaseAssistantApplication.class, args);
     }
