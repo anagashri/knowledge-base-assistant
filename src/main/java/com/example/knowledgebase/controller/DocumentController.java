@@ -1,15 +1,15 @@
 package com.example.knowledgebase.controller;
 
 import com.example.knowledgebase.dto.DocumentUploadResponse;
+import com.example.knowledgebase.dto.SearchRequest;
+import com.example.knowledgebase.dto.SearchResponse;
 import com.example.knowledgebase.service.DocumentIngestionService;
 import com.example.knowledgebase.service.DocumentPersistenceService;
 import com.example.knowledgebase.service.PdfExtractionService;
+import com.example.knowledgebase.service.VectorSearchService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -24,13 +24,16 @@ public class DocumentController {
     private final PdfExtractionService pdfExtractionService;
     private final DocumentIngestionService documentIngestionService;
     private final DocumentPersistenceService documentPersistenceService;
+    private final VectorSearchService vectorSearchService;
 
     public DocumentController(PdfExtractionService pdfExtractionService,
                               DocumentIngestionService documentIngestionService,
-                              DocumentPersistenceService documentPersistenceService) {
+                              DocumentPersistenceService documentPersistenceService,
+                              VectorSearchService vectorSearchService) {
         this.pdfExtractionService = pdfExtractionService;
         this.documentIngestionService = documentIngestionService;
         this.documentPersistenceService = documentPersistenceService;
+        this.vectorSearchService = vectorSearchService;
     }
 
     @PostMapping(
@@ -73,6 +76,24 @@ public class DocumentController {
                 Instant.now(),
                 extractedText,
                 chunks.size());
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/search")
+    public ResponseEntity<List<SearchResponse>> search(
+            @RequestBody SearchRequest request) {
+
+        List<VectorSearchService.RetrievedChunk> results = vectorSearchService.searchSimilarChunks(
+                request.question(), request.topK());
+
+        List<SearchResponse> response = results.stream()
+                .map(chunk -> new SearchResponse(
+                        chunk.documentId(),
+                        chunk.chunkIndex(),
+                        chunk.content(),
+                        chunk.similarity()))
+                .toList();
 
         return ResponseEntity.ok(response);
     }

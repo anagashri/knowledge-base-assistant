@@ -3,18 +3,54 @@ package com.example.knowledgebase.service;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 @Service
 public class AIService {
     private final ChatClient chatClient;
+    private final VectorSearchService vectorSearchService;
 
-    public AIService(ChatClient.Builder chatClientBuilder) {
+    public AIService(
+            ChatClient.Builder chatClientBuilder,
+            VectorSearchService vectorSearchService) {
         this.chatClient = chatClientBuilder.build();
+        this.vectorSearchService = vectorSearchService;
     }
 
     public String askQuestion(String question) {
+        List<VectorSearchService.RetrievedChunk> retrievedChunks =
+                vectorSearchService.searchSimilarChunks(question, 3);
+
+        String context = retrievedChunks.stream()
+                .map(VectorSearchService.RetrievedChunk::content)
+                .collect(Collectors.joining("\n\n"));
+
         return chatClient.prompt()
-                .system("You are a helpful enterprise knowledge-base assistant. Answer clearly and concisely.")
-                .user(question)
+                .system("""
+        You are an enterprise knowledge-base assistant.
+
+        Your task is to answer the user's specific question
+        using only the supplied context.
+
+        Rules:
+        1. Identify the exact information requested.
+        2. Do not confuse related facts or numbers.
+        3. If the question asks for a duration, find the duration
+           associated with the specific activity mentioned.
+        4. Do not use unrelated information from the context.
+        5. If the answer is unavailable, say:
+           "I couldn't find this information in the available documents."
+        6. Keep answers concise and factual.
+        """)
+                .user("""
+                        Answer the question using ONLY the context provided below.
+                        If the context does not contain the answer, clearly say:
+                        "I couldn't find this information in the available documents."
+                        
+                        Context: %s
+                        Question: %s
+                        """.formatted(context, question))
                 .call()             // synchronous model call
                 .content();         // executes the request and extracts the response as String
     }
