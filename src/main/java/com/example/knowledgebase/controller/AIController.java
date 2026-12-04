@@ -24,11 +24,19 @@ public class AIController {
     @PostMapping("/ask")
     public ResponseEntity<AskQuestionResponse> askQuestion(
             @Valid @RequestBody AskQuestionRequest request) {
-        String answer = aiService.askQuestion(request.getQuestion());
+
+        AIService.AnswerWithSources result =
+                aiService.askQuestion(request.getQuestion());
 
         AskQuestionResponse response = new AskQuestionResponse();
         response.setRequestId(UUID.randomUUID().toString());
-        response.setAnswer(answer);
+        response.setAnswer(result.answer());
+        response.setSources(result.sources().stream()
+                .map(chunk -> new AskQuestionResponse.SourceReference(
+                        chunk.documentName(),
+                        chunk.content()
+                ))
+                .toList());
         response.setStatus("SUCCESS");
 
         return ResponseEntity.ok(response);
