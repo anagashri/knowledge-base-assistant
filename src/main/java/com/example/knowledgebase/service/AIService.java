@@ -11,6 +11,9 @@ public class AIService {
     private final ChatClient chatClient;
     private final VectorSearchService vectorSearchService;
 
+    private static final String FALLBACK_ANSWER =
+            "I couldn't find this information in the available documents.";
+
     public AIService(
             ChatClient.Builder chatClientBuilder,
             VectorSearchService vectorSearchService) {
@@ -53,6 +56,10 @@ public class AIService {
                     """.formatted(context, question))
                 .call()             // synchronous model call
                 .content();         // executes the request and extracts the response as String
+
+        if (answer != null && FALLBACK_ANSWER.equalsIgnoreCase(answer.trim())) {
+            return new AnswerWithSources(answer, List.of());
+        }
 
         return new AnswerWithSources(answer, retrievedChunks);
     }
