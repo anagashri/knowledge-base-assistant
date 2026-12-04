@@ -1,6 +1,5 @@
 package com.example.knowledgebase.service;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
@@ -9,12 +8,13 @@ import java.util.UUID;
 
 @Service
 public class VectorSearchService {
-    private final JdbcTemplate jdbcTemplate;
     private final EmbeddingService embeddingService;
 
-    public VectorSearchService(JdbcTemplate jdbcTemplate, EmbeddingService embeddingService) {
-        this.jdbcTemplate = jdbcTemplate;
+    private final VectorQueryService vectorQueryService;
+
+    public VectorSearchService(EmbeddingService embeddingService, VectorQueryService vectorQueryService) {
         this.embeddingService = embeddingService;
+        this.vectorQueryService = vectorQueryService;
     }
 
     public List<RetrievedChunk> searchSimilarChunks(String question, int topK) {
@@ -39,15 +39,8 @@ public class VectorSearchService {
             LIMIT ?
         """;
 
-        return jdbcTemplate.query(
+        return vectorQueryService.executeSearch(
                 sql,
-                (rs, rowNum) -> new RetrievedChunk(
-                        rs.getObject("document_id", UUID.class),
-                        rs.getString("file_name"),
-                        rs.getInt("chunk_index"),
-                        rs.getString("content"),
-                        rs.getDouble("similarity")
-                ),
                 vectorString,
                 topK
         );

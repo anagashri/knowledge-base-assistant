@@ -1,7 +1,9 @@
 package com.example.knowledgebase.service;
 
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
 
 @Service
 public class EmbeddingService {
@@ -11,6 +13,13 @@ public class EmbeddingService {
         this.embeddingModel = embeddingModel;
     }
 
+    @Retryable(
+            includes = ResourceAccessException.class,
+            maxRetriesString = "${app.retry.embedding.max-retries}",
+            delayString = "${app.retry.embedding.initial-delay}",
+            multiplierString = "${app.retry.embedding.multiplier}",
+            maxDelayString = "${app.retry.embedding.max-delay}"
+    )
     public float[] generateEmbedding(String text) {
         return embeddingModel.embed(text);
     }
