@@ -48,4 +48,29 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.BAD_REQUEST)
                 .body(errorResponse);
     }
+
+    @ExceptionHandler(TenantNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleTenantNotFound(TenantNotFoundException e) {
+        ErrorResponse errorResponse = new ErrorResponse(
+                "TENANT_NOT_FOUND",
+                e.getMessage()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body(errorResponse);
+    }
+
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateEmail(EmailAlreadyRegisteredException e) {
+
+        ErrorResponse errorResponse = new ErrorResponse(
+                "EMAIL_ALREADY_REGISTERED",
+                e.getMessage()
+        );
+
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(errorResponse);
+    }
 }
