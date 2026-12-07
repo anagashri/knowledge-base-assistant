@@ -9,7 +9,6 @@ public record DocumentUploadResponse(
         String contentType,
         long fileSize,
         Instant uploadedAt,
-        String extractedText,
         int chunkCount
 ) {
 }

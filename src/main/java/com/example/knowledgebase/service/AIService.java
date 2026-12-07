@@ -1,9 +1,11 @@
 package com.example.knowledgebase.service;
 
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -14,6 +16,9 @@ public class AIService {
     private static final String FALLBACK_ANSWER =
             "I couldn't find this information in the available documents.";
 
+    @Value("${app.rag.top-k}")
+    private int topK;
+
     public AIService(
             ChatClient.Builder chatClientBuilder,
             VectorSearchService vectorSearchService) {
@@ -21,9 +26,13 @@ public class AIService {
         this.vectorSearchService = vectorSearchService;
     }
 
-    public AnswerWithSources askQuestion(String question) {
+    public AnswerWithSources askQuestion(String question, UUID tenantId) {
         List<VectorSearchService.RetrievedChunk> retrievedChunks =
-                vectorSearchService.searchSimilarChunks(question, 3);
+                vectorSearchService.searchSimilarChunks(question, topK, tenantId);
+
+        if (retrievedChunks.isEmpty()) {
+            return new AnswerWithSources(FALLBACK_ANSWER, List.of());
+        }
 
         String context = retrievedChunks.stream()
                 .map(VectorSearchService.RetrievedChunk::content)

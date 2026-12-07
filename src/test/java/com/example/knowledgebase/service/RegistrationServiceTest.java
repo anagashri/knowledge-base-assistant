@@ -2,6 +2,8 @@ package com.example.knowledgebase.service;
 
 import com.example.knowledgebase.dto.RegistrationRequest;
 import com.example.knowledgebase.dto.RegistrationResponse;
+import com.example.knowledgebase.exception.EmailAlreadyRegisteredException;
+import com.example.knowledgebase.exception.TenantNotFoundException;
 import com.example.knowledgebase.model.Tenant;
 import com.example.knowledgebase.model.User;
 import com.example.knowledgebase.repository.TenantRepository;
@@ -84,7 +86,7 @@ public class RegistrationServiceTest {
         when(tenantRepository.findById(tenantId))
                 .thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(TenantNotFoundException.class,
                 () -> registrationService.register(request));
 
         verifyNoInteractions(passwordEncoder);
@@ -117,7 +119,7 @@ public class RegistrationServiceTest {
                 request.email(), tenantId))
                 .thenReturn(Optional.of(existingUser));
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(EmailAlreadyRegisteredException.class,
                 () -> registrationService.register(request));
 
         verifyNoInteractions(passwordEncoder);

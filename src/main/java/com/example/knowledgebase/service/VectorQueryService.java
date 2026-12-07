@@ -26,6 +26,7 @@ public class VectorQueryService {
     public List<VectorSearchService.RetrievedChunk> executeSearch(
             String sql,
             String vectorString,
+            UUID tenantId,
             int topK
     ) {
         return jdbcTemplate.query(
@@ -38,6 +39,7 @@ public class VectorQueryService {
                         rs.getDouble("similarity")
                 ),
                 vectorString,
+                tenantId,
                 topK
         );
     }

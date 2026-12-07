@@ -5,6 +5,8 @@ import com.example.knowledgebase.dto.AskQuestionResponse;
 import jakarta.validation.Valid;
 import com.example.knowledgebase.service.AIService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,10 +25,12 @@ public class AIController {
 
     @PostMapping("/ask")
     public ResponseEntity<AskQuestionResponse> askQuestion(
-            @Valid @RequestBody AskQuestionRequest request) {
+            @Valid @RequestBody AskQuestionRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID tenantId = UUID.fromString(jwt.getClaimAsString("tenantId"));
 
         AIService.AnswerWithSources result =
-                aiService.askQuestion(request.getQuestion());
+                aiService.askQuestion(request.getQuestion(), tenantId);
 
         AskQuestionResponse response = new AskQuestionResponse();
         response.setRequestId(UUID.randomUUID().toString());

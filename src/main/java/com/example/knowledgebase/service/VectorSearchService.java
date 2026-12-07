@@ -17,7 +17,7 @@ public class VectorSearchService {
         this.vectorQueryService = vectorQueryService;
     }
 
-    public List<RetrievedChunk> searchSimilarChunks(String question, int topK) {
+    public List<RetrievedChunk> searchSimilarChunks(String question, int topK, UUID tenantId) {
         float[] questionEmbedding = embeddingService.generateEmbedding(question);
 
         String vectorString = Arrays.toString(questionEmbedding);
@@ -35,6 +35,7 @@ public class VectorSearchService {
             1 - (dc.embedding <=> ?::vector) AS similarity
             FROM document_chunks dc
             JOIN documents d ON dc.document_id = d.id
+            WHERE d.tenant_id = ?
             ORDER BY similarity DESC
             LIMIT ?
         """;
@@ -42,6 +43,7 @@ public class VectorSearchService {
         return vectorQueryService.executeSearch(
                 sql,
                 vectorString,
+                tenantId,
                 topK
         );
     }

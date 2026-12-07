@@ -1,5 +1,6 @@
 package com.example.knowledgebase.controller;
 
+import com.example.knowledgebase.dto.DocumentSummary;
 import com.example.knowledgebase.dto.DocumentUploadResponse;
 import com.example.knowledgebase.dto.SearchRequest;
 import com.example.knowledgebase.dto.SearchResponse;
@@ -9,6 +10,8 @@ import com.example.knowledgebase.service.PdfExtractionService;
 import com.example.knowledgebase.service.VectorSearchService;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -36,11 +39,24 @@ public class DocumentController {
         this.vectorSearchService = vectorSearchService;
     }
 
+    @GetMapping
+    public ResponseEntity<List<DocumentSummary>> listDocuments(
+            @AuthenticationPrincipal Jwt jwt) {
+
+        UUID tenantId = UUID.fromString(jwt.getClaimAsString("tenantId"));
+
+        List<DocumentSummary> documents =
+                documentPersistenceService.findDocumentsByTenantId(tenantId);
+
+        return ResponseEntity.ok(documents);
+    }
+
     @PostMapping(
             value = "/upload",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> uploadDocument(
-            @RequestParam("file") MultipartFile file) throws IOException {
+            @RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal Jwt jwt) throws IOException {
 
         if(file.isEmpty()) {
             return ResponseEntity.badRequest().body("Uploaded file is empty");
@@ -49,6 +65,8 @@ public class DocumentController {
         if(!MediaType.APPLICATION_PDF_VALUE.equals(file.getContentType())) {
             return ResponseEntity.badRequest().body("Only PDF files are supported");
         }
+
+        UUID tenantId = UUID.fromString(jwt.getClaimAsString("tenantId"));
 
         byte[] pdfData = file.getBytes();
 
@@ -62,6 +80,7 @@ public class DocumentController {
 
         documentPersistenceService.saveDocument(
                 documentId,
+                tenantId,
                 file.getOriginalFilename(),
                 file.getContentType(),
                 file.getSize(),
@@ -74,7 +93,6 @@ public class DocumentController {
                 file.getContentType(),
                 file.getSize(),
                 Instant.now(),
-                extractedText,
                 chunks.size());
 
         return ResponseEntity.ok(response);
@@ -82,10 +100,12 @@ public class DocumentController {
 
     @PostMapping("/search")
     public ResponseEntity<List<SearchResponse>> search(
-            @RequestBody SearchRequest request) {
+            @RequestBody SearchRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        UUID tenantId = UUID.fromString(jwt.getClaimAsString("tenantId"));
 
         List<VectorSearchService.RetrievedChunk> results = vectorSearchService.searchSimilarChunks(
-                request.question(), request.topK());
+                request.question(), request.topK(), tenantId);
 
         List<SearchResponse> response = results.stream()
                 .map(chunk -> new SearchResponse(
@@ -98,4 +118,20 @@ public class DocumentController {
         return ResponseEntity.ok(response);
     }
 
+    @DeleteMapping("/{documentId}")
+    public ResponseEntity<Void> deleteDocument(
+            @PathVariable UUID documentId,
+            @AuthenticationPrincipal Jwt jwt) {
+
+        UUID tenantId = UUID.fromString(jwt.getClaimAsString("tenantId"));
+
+        boolean deleted =
+                documentPersistenceService.deleteDocument(documentId, tenantId);
+
+        if (!deleted) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.noContent().build();
+    }
 }
